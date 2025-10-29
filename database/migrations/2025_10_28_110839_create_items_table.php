@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('items', function (Blueprint $table) {
             $table->id();
             $table->string('item_name');
-            $table->unsignedBigInteger('price');  //-2⁶³ to 2⁶³ — 1 in MySQL
+            $table->unsignedBigInteger('price');
             $table->timestamps();
         });
     }
