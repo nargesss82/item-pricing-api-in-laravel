@@ -9,7 +9,7 @@ class ItemPercentageService
         $this->itemService = $itemService;
     }
 
-    public function calculate(array $items):array
+    public function calculate(array $items,$commission):array
     {
         $results=[];
         foreach ($items as $data){
@@ -23,18 +23,21 @@ class ItemPercentageService
             ];
 
             foreach($data['percentages'] as $percentage){
-                $new_price=(int) round($item->price * (1+ ($percentage/100)));
-                $profit=$new_price - $item->price;
+                $new_price=(int) round($item->price * (1+ ($percentage/100)+($commission/100)));
+                $total_profit=$new_price - $item->price;
+                $percentage_profit=($percentage/100)*$item->price;
+                $commission_profit=($commission/100)*$item->price;
+
 
                 //لایه ی چهارم خروجی
                 $results[$item->id]['prices'][(string)$percentage]=[
                     'new_price'=>$new_price,
-                    'profit'=>$profit
+                    'total_profit'=>$total_profit,
+                    'percentage_profit'=>$percentage_profit,
+                    'commission_profit'=>$commission_profit
                 ];
             }
         }
-
         return $results;
     }
-
 }
