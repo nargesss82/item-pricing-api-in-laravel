@@ -1,61 +1,126 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 📦 Item Pricing & Hierarchical Commission API in Laravel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![Laravel Version](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP Version](https://img.shields.io/badge/PHP-8.4-777BB4?style=flat&logo=php&logoColor=white)](https://php.net)
+[![OAuth2](https://img.shields.io/badge/Auth-Laravel%20Passport-blue?style=flat)](https://laravel.com/docs/passport)
+[![Architecture](https://img.shields.io/badge/Pattern-Service%20Layer-success?style=flat)](#architecture)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## About Laravel
+A high-performance, modular RESTful API built with **Laravel 12** and **Laravel Passport (OAuth2)**. Designed for financial calculation of multi-tier product pricing, custom profit margins, and dynamic role/user-based commissions.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🌟 Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Service Layer Architecture**: Clean separation of business concerns (`ItemService`, `PercentageService`, `CommissionService`, `ItemPercentageService`).
+- **OAuth2 Token Authentication**: Powered by Laravel Passport with role scopes (`admin`, `user`).
+- **Hierarchical Commission System**:
+  1. Priority 1: User-specific commission (`user_id`).
+  2. Priority 2: Role-based commission (`role`).
+  3. Fallback: 0% default.
+- **Dynamic Multi-Tier Pricing Calculation**: Calculates new retail price, base profit, percentage profit, and commission profit for multiple items and margin tiers simultaneously.
+- **Strict FormRequest Validation**: Deep array validation with custom error messages for input parameters (`items.*.percentages.*`).
+- **PHP 8 Enums**: Type-safe role enumeration (`RoleEnum`).
+- **Interactive Live API Playground**: Built-in developer dashboard at `/` for testing and visualizing calculations in real-time.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 🏗️ Architecture & Calculation Formula
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### Pricing Formula:
+$$\text{New Price} = \text{Round}\left( \text{Original Price} \times \left(1 + \frac{\text{Markup \%}}{100} + \frac{\text{Commission \%}}{100}\right) \right)$$
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Profit Breakdown:
+- **Total Profit**: $\text{New Price} - \text{Original Price}$
+- **Percentage Profit**: $\left(\frac{\text{Markup \%}}{100}\right) \times \text{Original Price}$
+- **Commission Profit**: $\left(\frac{\text{Commission \%}}{100}\right) \times \text{Original Price}$
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 🚀 API Endpoints
 
-### Premium Partners
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| `POST` | `/api/login` | Authenticate & retrieve Bearer Token with Scopes | ❌ No |
+| `GET` | `/api/item` | List all catalog items | ❌ No |
+| `POST` | `/api/item` | Create a new product item | ❌ No |
+| `GET` | `/api/percentage` | List configured profit percentages | ❌ No |
+| `POST` | `/api/percentage` | Store a new markup percentage | ❌ No |
+| `GET` | `/api/commission` | List commission rules | ❌ No |
+| `POST` | `/api/commission` | Set commission by user or role | ❌ No |
+| `POST` | `/api/calculate-items` | Execute multi-tier dynamic pricing | 🔒 **Bearer Token (auth:api)** |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Example Request (`POST /api/calculate-items`)
+```json
+{
+  "items": [
+    {
+      "item_id": 1,
+      "percentages": [10, 25, 50]
+    }
+  ]
+}
+```
 
-## Contributing
+### Example Response (`200 OK`)
+```json
+{
+  "1": {
+    "item_name": "Laptop Dell XPS",
+    "original_price": 50000000,
+    "prices": {
+      "10": {
+        "new_price": 57500000,
+        "total_profit": 7500000,
+        "percentage_profit": 5000000,
+        "commission_profit": 2500000
+      },
+      "25": {
+        "new_price": 65000000,
+        "total_profit": 15000000,
+        "percentage_profit": 12500000,
+        "commission_profit": 2500000
+      },
+      "50": {
+        "new_price": 77500000,
+        "total_profit": 27500000,
+        "percentage_profit": 25000000,
+        "commission_profit": 2500000
+      }
+    }
+  }
+}
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 💻 Installation & Setup
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/nargesss82/item-pricing-api-in-laravel.git
+   cd item-pricing-api-in-laravel
+   ```
 
-## Security Vulnerabilities
+2. **Install Composer dependencies:**
+   ```bash
+   composer install
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+3. **Environment Setup:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## License
+4. **Run Database Migrations & Passport Setup:**
+   ```bash
+   php artisan migrate
+   php artisan passport:client --personal --name="Pricing Client"
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+5. **Start Development Server:**
+   ```bash
+   php artisan serve
+   ```
+   Visit `http://localhost:8000` to access the interactive API Playground.
